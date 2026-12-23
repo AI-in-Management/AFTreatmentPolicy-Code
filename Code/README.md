@@ -8,10 +8,10 @@ You can check the installation with synthetic records. To generate study results
 
 ### 1. Get the code and software
 
-Clone the repository into a short, writable path. Open a terminal in the resulting `AFTreatmentPolicy-Reproduction` directory. Run every command below from that directory, which contains `Code/`.
+Clone the repository into a short, writable path. Open a terminal in the resulting `AFTreatmentPolicy-Code` directory. Run every command below from that directory, which contains `Code/`.
 
 ```sh
-git clone https://github.com/AI-in-Management/AFTreatmentPolicy-Reproduction.git
+git clone https://github.com/AI-in-Management/AFTreatmentPolicy-Code.git
 ```
 
 | Task | Reference version | Dependencies |
@@ -117,7 +117,7 @@ Keep `tmp/` and `output/` until all stages finish. The final export needs the in
 
 ## Runtime and storage
 
-- **Installation check.** The reference check ran on 64-bit Windows 11 with an Intel Core Ultra 5 225U (12 cores, 14 logical processors) and 32 GB of RAM. The other operating systems have example commands only.
+- **Installation check.** On 64-bit Windows 11 with an Intel Core Ultra 5 225U (12 cores, 14 logical processors) and 32 GB of RAM, cloning the repository and installing both Python environments took about six minutes with some packages cached. R and both R packages were already installed. The `check` command took 12 seconds, including 89 synthetic tests and the PDF dependency check. The Linux and macOS instructions have not been tested.
 - **Data preparation.** The 14 uncompressed CSVs occupied about 151 GB and the 16 reduced Parquet tables about 2.6 GB. Allow additional space for downloads, environments, temporary files, model caches and results. The reducer reads large files in chunks of one million rows but combines retained rows in memory.
 - **Model fitting.** The survival stage launches five workers, each handling two seeds. See `tmp/main_cohort_survival/fit_*.log` for progress. Earlier runs took roughly 15–21 minutes for a batch of five binary reference fits and about seven minutes per outcome for ten T-learner fits with feature contributions. Those runs used parallel jobs. The full workflow also includes preprocessing, cross-validation, refutation analyses and rendering. End-to-end runtime and peak memory have not been measured.
 
@@ -145,6 +145,8 @@ This creates a separate 28-file bundle in `output/revision_with_artwork/`.
 
 ## Random seeds and verification
 
-[The fitting code](analysis/paper_seed_fits.py) defines ten base seeds (1–10). Models use fixed offsets for different outcomes. The [aggregation code](analysis/paper_seed_plots.py) aligns predictions by stay and averages all ten runs. Seed 1 determines the propensity range used for binary validation and some shared plot scales. The [overall hemodynamic effect](analysis/revision_numbers.py) uses a separate model fit per fold. Its [cross-validation](analysis/AF_analysis.ipynb) selects model hyperparameters. No step ranks seeds by performance.
+The [fitting code](analysis/paper_seed_fits.py) defines ten base seeds (1–10) and fixed offsets for different outcomes. The [aggregation code](analysis/paper_seed_plots.py) aligns predictions by stay and gives all ten runs equal weight. The first run determines which stays pass the fixed propensity cutoffs for binary validation. It also sets some shared plot scales.
+
+The [overall hemodynamic effect](analysis/revision_numbers.py) uses a separate model fit per fold. Its [cross-validation](analysis/AF_analysis.ipynb) selects forest hyperparameters.
 
 The 26 data-derived PDFs were regenerated from the processed study tables and saved fits. Their text and rendered images at 144 dpi matched the reference panels. The overall effects were refitted separately. [Reconstruction from reduced tables](docs/DATA_PREPARATION.md#reconstruction-checks) was tested on samples from both databases. A complete run from raw CSVs through retraining and final export has not been verified.

@@ -15,10 +15,13 @@ the existing files.
 
 ## 1. Prepare the source files
 
-Obtain authorized access to [MIMIC-IV](https://physionet.org/content/mimiciv/3.0/)
-and [AmsterdamUMCdb](https://amsterdammedicaldatascience.nl/#amsterdamumcdb).
-The revision names MIMIC-IV version 3.0 and AmsterdamUMCdb version 1.0.2.
-Use uncompressed CSVs in this layout, preserving the original column names.
+Follow the [access instructions](../../README.md#data-and-code-availability) for both databases.
+Use [MIMIC-IV 3.0](https://physionet.org/content/mimiciv/3.0/) and the
+[original AmsterdamUMCdb 1.0.2 release](https://doi.org/10.17026/dans-22u-f8vd).
+The AmsterdamUMCdb OMOP release uses a different schema.
+Extract the 14 CSV files into the directories below, preserving the original column names.
+See the [MIMIC-IV documentation](https://mimic.mit.edu/docs/iv/) and the
+[AmsterdamUMCdb table definitions](https://github.com/AmsterdamUMC/AmsterdamUMCdb/wiki) for field descriptions.
 
 | Directory under the project root | Required CSVs |
 | --- | --- |
@@ -31,7 +34,7 @@ with the same names. The first command scans large event tables. Allow ample
 memory and disk space for the retained rows and intermediate files.
 
 ```sh
-python Code/preprocessing/store_data_subsets.py
+python Code/run_revision.py reduce
 python Code/preprocessing/rebuild_manuscript_inputs.py --check-only
 ```
 
@@ -51,12 +54,13 @@ It checks for the following files with the extension `.parquet`.
 ## 2. Reconstruct the study inputs
 
 ```sh
-python Code/preprocessing/rebuild_manuscript_inputs.py
+python Code/run_revision.py prepare
 python Code/preprocessing/rebuild_manuscript_inputs.py --verify-only
 ```
 
-The first command is a reconstruction supplied with this package. It runs both
-sites by default. To run one at a time, append `--sites miiv` or `--sites aumc`.
+The launcher reconstructs both sites. To prepare just one site, run
+`python Code/preprocessing/rebuild_manuscript_inputs.py --sites miiv` or substitute
+`aumc` for `miiv`. Prepare both sites before running the verification command.
 Sites are split into batches after the original rhythm screen. The cohort
 selection and percentage outcomes use the historical routines included
 in `Code/preprocessing/historical/`. Portability edits redirect imports and file
@@ -80,9 +84,9 @@ comparison CSV from `data/final/amio/` when the primary comparison path is absen
 
 ## 3. Audit the cohort before fitting
 
-The following commands replay historical eligibility, compare index times and
-treatment with the rebuilt files, and verify all Figure 1 counts. The last
-command records the verified local Parquet digests in
+The audit validates the prepared files, replays eligibility, compares index
+times and treatment assignments, and checks all Figure 1 counts. It records
+the verified local Parquet digests in
 `tmp/cohort_audit/legacy_cohort_flow_counts.json`. The manuscript reference
 in `Code/analysis/legacy_cohort_flow_counts.json` stays unchanged. Figure 1
 and the survival analysis accept the original files or a local serialization
@@ -90,14 +94,14 @@ verified against the same cohort counts, treatment and index times. Repeat the
 audit when the files change or when you clear the local audit directory.
 
 ```sh
-python Code/analysis/legacy_cohort_counts.py miiv tmp/cohort_audit
-python Code/analysis/legacy_cohort_counts.py aumc tmp/cohort_audit
-python Code/analysis/legacy_cohort_counts.py finalize tmp/cohort_audit
+python Code/run_revision.py audit
 ```
 
 The main analysis keeps stays with observed treatment, hemodynamic stability,
 rhythm control and rate control. There is no baseline heart-rate restriction.
-Use `python Code/run_revision.py numbers` to generate Table 1 from this cohort.
+To generate Table 1 before fitting the models, run
+`python Code/analysis/revision_numbers.py --tables-only`. The full `numbers`
+step requires the completed survival and binary fits.
 
 | Site | Eligible stays | Complete stays | Distinct patients in complete stays | Treated stays |
 | --- | ---: | ---: | ---: | ---: |
