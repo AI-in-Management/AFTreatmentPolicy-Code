@@ -1,0 +1,4 @@
+# Keep source bytes consistent across platforms for local fit fingerprints.
+*.py text eol=lf
+*.R text eol=lf
+*.ipynb text eol=lf

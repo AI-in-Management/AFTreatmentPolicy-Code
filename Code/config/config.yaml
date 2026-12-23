@@ -1,0 +1,61 @@
+# Define treatments
+treatments:
+  all: ['amio_iv']
+  final: ['amio_iv', 'bb_iv', 'mgso_iv']
+
+# Define preprocessing parameters
+preprocessing:
+  aumc_care_type: ['IC', 'IC&MC', 'MC&IC', 'MC']
+  time_upper_bound: 5
+  time_wo_af: 0
+  excl_pacemaker: True
+  excl_pats_w_prev_arr: True
+  excl_pats_w_prev_af_in_prev_stay: False
+  first_treatment_time_boundary: 48
+  excl_pats_w_treat_prior_noaf: False
+  treatments_excl_prior_noaf: [] # Has to be exactly defined, e.g. amio_oral and not only amio
+  time_treat_excl_prior_noaf: 12
+  excl_pats_w_mult_treat: True
+  first_treat_method: 'time'
+  excl_pats_wo_af_at_treat: True
+  excl_cv: True
+  time_limit_add_treat: 24
+  time_tolerance_death: 2
+  control_type: 'percentage'
+  time_tolerance: 2
+  hr_eval_offset: 17
+  hr_time_span_outcome: 3
+  hr_threshold: 110
+  hr_std_threshold: 20
+  hr_los_time_span: 2
+  time_treat_before_hemo: 0
+  treatment_offset: 5
+  dosage: 149.99
+  store: True
+  verbose: True
+
+# Define covariates
+covariates:
+  static: ['age', 'sex', 'adm', 'weight', 'height']
+  dynamic: ['hr', 'sbp', 'dbp', 'map', 'temp', 'wbc', 'k', 'mg', 'na', 'ca', 'crea', 'bun', 'plt', 'inr_pt',
+            'egcs', 'mgcs', 'vgcs_int', 'po2', 'fio2', 'alt', 'ast', 'alp', 'bili', 'tsh', 'lact',
+            'alb', 'bicar', 'bnd', 'cai', 'ck', 'cl', 'eos', 'etco2', 'fgn', 'glu', 'hct', 'lymph', 'mch', 'mchc', 'mcv',
+            'neut', 'pco2', 'ph', 'phos', 'ptt', 'rass', 'rbc', 'resp', 'spo2', 'tnt', 'cvp']
+  state: ['vaso', 'milri', 'dopa', 'dobu', 'epi', 'norepi', 'mech_vent', 'cpap', 'hemofilt', 'mgso_iv', 'bb_iv']
+  curr_prev: {'abx': 24, 'amio_iv': 24, 'analges': 24, 'antiarr': 24, 'anticoag': 24, 'antidiab': 24,
+              'antihypertens': 24, 'antiplat': 24, 'antipsych': 24, 'benzo': 24, 'bb': 24, 'bronchodil': 24,
+              'ccb': 24, 'cortico': 24, 'diur': 24, 'electr_supp': 24, 'inotr': 24, 'opioid': 24, 'ppi': 24,
+              'sed': 24, 'statin': 24, 'supp': 24, 'vasod': 24, 'vasop': 24}
+  sum_: ['nacl', 'ringer_lact']
+
+# Define confounders, features and outcomes
+confounders: []
+features: ['age', 'sex', 'adm', 'weight', 'height', 'hr', 'resp', 'hemofilt', 'sbp', 'dbp', 'map', 'vgcs_int',
+           'mech_vent', 'amio_iv', 'cvp', 'temp', 'hct', 'rbc', 'spo2', 'lact', 'dobu', 'milri', 'vaso',
+           'dopa', 'epi', 'norepi', 'ca', 'k', 'mg', 'na', 'crea', 'plt', 'po2', 'noaf_time', 'hemo_time_rel_noaf',
+           'wbc', 'bun', 'inr_pt', 'egcs', 'mgcs', 'fio2', 'alt', 'ast', 'alp', 'bili', 'tsh', 'alb', 'bicar', 'bnd',
+           'cai', 'ck', 'cl', 'eos', 'etco2', 'fgn', 'glu', 'lymph', 'mch', 'mchc', 'mcv', 'neut', 'pco2', 'ph',
+           'phos', 'ptt', 'rass', 'tnt', 'cpap', 'bb_iv', 'mgso_iv', 'abx', 'analges', 'antiarr', 'anticoag',
+           'antidiab', 'antihypertens', 'antiplat', 'antipsych', 'benzo', 'bb', 'bronchodil', 'ccb', 'cortico', 'diur',
+           'electr_supp', 'inotr', 'opioid', 'ppi', 'sed', 'statin', 'supp', 'vasod', 'vasop', 'nacl', 'ringer_lact']
+outcomes: ['death_icu', 'death_1year', 'los_after_treat_init', 'rhythm_control', 'rate_control', 'add_treat']

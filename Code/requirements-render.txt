@@ -1,0 +1,2 @@
+# The manuscript artwork was processed separately with CPython 3.12.10.
+PyMuPDF==2.2

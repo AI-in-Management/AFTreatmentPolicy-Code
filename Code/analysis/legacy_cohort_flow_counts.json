@@ -1,0 +1,44 @@
+{
+  "miiv": {
+    "stages": {
+      "all": 94458,
+      "af": 18996,
+      "noaf": 9079,
+      "prev_arr": 5855,
+      "hemo_instability": 2696,
+      "af_at_hemo_instability": 1491,
+      "amio_before_inbetween": 1399,
+      "cv_inbetween": 1379,
+      "complete": 1318
+    },
+    "verified_index_times_and_treatment": {
+      "noaf_time": 1379,
+      "hemo_time": 1379,
+      "treated": 1379
+    },
+    "matched_stays": 1379,
+    "historical_source": "Code/preprocessing/historical/preprocessing.py",
+    "model_input_sha256": "0be85548f39516bec735a8bce47e99e9dd2abc80ffbac29d345d39b610d52818"
+  },
+  "aumc": {
+    "stages": {
+      "all": 23106,
+      "af": 4086,
+      "noaf": 2678,
+      "prev_arr": 1996,
+      "hemo_instability": 1155,
+      "af_at_hemo_instability": 585,
+      "amio_before_inbetween": 432,
+      "cv_inbetween": 425,
+      "complete": 395
+    },
+    "verified_index_times_and_treatment": {
+      "noaf_time": 425,
+      "hemo_time": 425,
+      "treated": 425
+    },
+    "matched_stays": 425,
+    "historical_source": "Code/preprocessing/historical/preprocessing.py",
+    "model_input_sha256": "acb5f720f2c7a6bcf7ce0c36756e4790a804e9b5ce45cc586eccb978898c1aee"
+  }
+}
