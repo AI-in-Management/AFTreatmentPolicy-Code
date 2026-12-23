@@ -1,77 +1,150 @@
 # Reproduce the manuscript results
 
-Run the commands below from the repository root. [Data preparation](docs/DATA_PREPARATION.md) lists the required tables and cohort checks. The [results map](docs/RESULTS_MAP.md) connects each table, figure and numerical analysis to its code and outputs.
+[Study overview and data access](../README.md) · [Input files and cohort checks](docs/DATA_PREPARATION.md) · [Tables and figures](docs/RESULTS_MAP.md)
 
-## Study data
+You can check the installation with synthetic records. To generate study results, you need authorized access to both clinical databases. The [launcher](run_revision.py) runs the workflow from the command line. It loads the setup cells from the [analysis notebook](analysis/AF_analysis.ipynb) automatically.
 
-Obtain authorized access to the clinical databases separately. Keep the data, model fits, notebook outputs and patient-level predictions in a protected local working directory. Generated results and caches are ignored by Git.
+## Check the installation
 
-## Set up the environment
+### 1. Get the code and software
 
-Clone the repository into a short, writable path. The reference environment used Windows, CPython 3.9.13 for the analysis and CPython 3.12.10 for the final PDF layout. The separate environments allow the original numerical packages and PyMuPDF to run on compatible Python versions.
+Clone the repository into a short, writable path. Open a terminal in the resulting `AFTreatmentPolicy-Reproduction` directory. Run every command below from that directory, which contains `Code/`.
 
-Install R with the packages `grf` and `jsonlite`. The reference run used R 4.6.0, grf 2.6.1 and jsonlite 2.0.0. Set the environment variable `RSCRIPT` to the Rscript executable if it is outside the standard search paths. The manuscript workflow uses `Code/analysis/survival_censor_forest.R`.
+```sh
+git clone https://github.com/AI-in-Management/AFTreatmentPolicy-Reproduction.git
+```
 
-Example setup in Windows PowerShell, with the Python launcher installed
+| Task | Reference version | Dependencies |
+| --- | --- | --- |
+| Data preparation, analysis and plotting | CPython 3.9.13 | [Analysis packages and versions](requirements.txt) |
+| Survival analysis | R 4.6.0 with `Rscript` | `grf` 2.6.1 and `jsonlite` 2.0.0 |
+| Final PDF layout | CPython 3.12.10 | [PyMuPDF 2.2](requirements-render.txt) |
+
+Install both Python versions and R. The separate Python environments keep the numerical packages and PDF renderer on their respective reference versions. The renderer prefers Arial and falls back to Liberation Sans or DejaVu Sans. Changing fonts can move labels.
+
+### 2. Install the R packages
+
+In the R console, install any missing packages, then check the versions against the table. The installation command uses the versions currently available from CRAN.
+
+```r
+install.packages(c("grf", "jsonlite"), repos = "https://cloud.r-project.org")
+packageVersion("grf")
+packageVersion("jsonlite")
+```
+
+If Python cannot find `Rscript`, set the `RSCRIPT` environment variable to the full path of the executable in the terminal you use for the analysis.
+
+### 3. Create the Python environments
+
+Choose the block for your system. Run it once per clone.
+
+**Windows PowerShell** with the Python launcher
 
 ```powershell
 py -3.9 -m venv .analysis
 py -3.12 -m venv .layout
 .\.analysis\Scripts\python.exe -m pip install -r Code/requirements.txt
 .\.layout\Scripts\python.exe -m pip install -r Code/requirements-render.txt
-$env:AF_RENDER_PYTHON = (Resolve-Path .\.layout\Scripts\python.exe).Path
-.\.analysis\Scripts\python.exe Code/run_revision.py check
 ```
 
-On Linux or macOS with both interpreters on the search path
+**Linux or macOS** with both Python versions on the search path
 
 ```sh
 python3.9 -m venv .analysis
 python3.12 -m venv .layout
 .analysis/bin/python -m pip install -r Code/requirements.txt
 .layout/bin/python -m pip install -r Code/requirements-render.txt
-export AF_RENDER_PYTHON="$PWD/.layout/bin/python"
-.analysis/bin/python Code/run_revision.py check
 ```
 
-The check runs synthetic tests of cohort preprocessing, the estimators, patient grouping, nuisance preprocessing, policy values and survival calculations, including the R interface. It also checks the PDF environment. No clinical data are needed for this step. The final layout prefers Arial, with Liberation Sans and DejaVu Sans as alternatives. Other fonts and versions may affect label placement.
+### 4. Start a session and run the tests
 
-## Run the revision
+Repeat the block for your system when you open a new terminal. It selects the analysis interpreter and tells the launcher where to find the PDF renderer.
 
-Use the analysis environment's Python for all commands below. Set `AF_RENDER_PYTHON` as above in each session or pass `--render-python` and the path to the layout interpreter. Use a separate working directory for each analysis. Fit files are reused, and regenerated outputs can replace existing files.
+**Windows PowerShell**
 
-1. Place the licensed source CSVs according to [Data preparation](docs/DATA_PREPARATION.md). Run `python Code/run_revision.py reduce` to build the reduced Parquet tables. Skip this step if the original reduced tables are in place.
-2. Run `python Code/run_revision.py all`. This starts from the reduced tables, prepares the main inputs, checks the cohort, fits the models and writes the figures and tables. The ten-seed fits, nested cross-validation and SHAP calculations are computationally intensive.
-3. For an existing set of authorized study inputs, run the individual steps below, starting at the first one needed. See the input guide before skipping preparation. The survival step needs the reduced clinical observations even when the binary cohort is already present.
+```powershell
+.\.analysis\Scripts\Activate.ps1
+$env:AF_RENDER_PYTHON = (Resolve-Path .\.layout\Scripts\python.exe).Path
+python Code/run_revision.py check
+```
 
-| Command | What it produces |
+**Linux or macOS**
+
+```sh
+. .analysis/bin/activate
+export AF_RENDER_PYTHON="$PWD/.layout/bin/python"
+python Code/run_revision.py check
+```
+
+If PowerShell blocks activation, set `AF_RENDER_PYTHON` as shown above and replace `python` at the start of each command with `.\.analysis\Scripts\python.exe`. You can also pass the layout interpreter with `--render-python`.
+
+A successful check prints `OK` after the synthetic tests and then the PyMuPDF version. It exercises preprocessing, patient grouping, estimation, policy evaluation and survival calculations, including the R interface. It does not read clinical records or generate manuscript estimates.
+
+## Reproduce the study
+
+Choose **one** starting point. Use a fresh protected working directory for a new analysis. The programs can reuse cached models and overwrite files with matching names.
+
+### From the original CSVs
+
+Place the [14 uncompressed CSVs](docs/DATA_PREPARATION.md#1-prepare-the-source-files) in the specified directories. Run each command after the previous one succeeds.
+
+```sh
+python Code/run_revision.py reduce
+python Code/preprocessing/rebuild_manuscript_inputs.py --check-only
+python Code/run_revision.py all
+```
+
+The middle command checks that all 16 reduced tables are present. Expect `Found 16 required reduced tables.` The `all` command starts at `prepare` and runs the six stages below in order.
+
+### From existing study files
+
+- **All 16 reduced Parquet tables available** — skip `reduce` and run the last two commands above.
+- **Prepared cohorts, patient mappings and comparison CSVs available** — keep the reduced tables, too. [Check the required files](docs/DATA_PREPARATION.md#2-reconstruct-the-study-inputs), then run the stages below individually from `audit` through `figures`. Using `all` would rebuild the prepared files.
+- **Only Table 1 needed** — with the prepared cohort tables in place, run `python Code/analysis/revision_numbers.py --tables-only`. This produces the baseline tables and cohort counts without fitting models.
+
+### Stages in execution order
+
+| Command | What it does |
 | --- | --- |
-| `python Code/run_revision.py prepare` | Historical binary study tables, ID mappings and independent event-time comparison files. |
-| `python Code/run_revision.py audit` | Replayed eligibility, counts for Figure 1 and verified local input digests. |
-| `python Code/run_revision.py survival` | The 17-hour analysis on the main cohort, including the propensity audit and panels S9–S11. |
-| `python Code/run_revision.py binary` | T-learner effects and SHAP, R-outcome AIPW validation, refutation experiments and an intermediate archive of 22 panels including the survival figures. |
-| `python Code/run_revision.py numbers` | Table 1, baseline standardized differences, subgroup summaries, overall effects, policy comparisons, distributions and correlations. |
-| `python Code/run_revision.py figures` | The 26 data-derived PDFs, including the cohort flowchart and S13 quintile calibration panels. |
+| `python Code/run_revision.py prepare` | Reconstructs both cohorts, maps stays to patients and builds independent event-time comparisons. |
+| `python Code/run_revision.py audit` | Validates the cohort files, replays eligibility and checks the counts for Figure 1. Expect 1,318 complete MIMIC-IV stays and 395 AmsterdamUMCdb stays. |
+| `python Code/run_revision.py survival` | Uses the reduced observations to fit the 17-hour time-to-event models and produce Figures S9–S11. |
+| `python Code/run_revision.py binary` | Fits models for the three binary outcomes, computes feature contributions and runs validation and refutation analyses. Combines these results with the survival panels into an intermediate archive of 22 PDFs. |
+| `python Code/run_revision.py numbers` | Uses the fitted models to summarize effects, subgroups and policy comparisons. Fits the overall average treatment effects separately. |
+| `python Code/run_revision.py figures` | Adds the four calibration panels for S13 and writes the final 26 PDFs. |
 
-## Locate the results
+Keep `tmp/` and `output/` until all stages finish. The final export needs the intermediate archive, fitted predictions and prepared cohorts. If the cohort check fails, verify the source versions and [expected counts](docs/DATA_PREPARATION.md#3-audit-the-cohort-before-fitting) before fitting.
 
-- `output/revision/Figures_1-5_S1-S13.zip` contains the 26 generated files in `Figures/` with the manuscript filenames. The same files are available individually in `output/revision/Figures/`. Figure 1 is drawn from audited counts. The other 25 panels are analytical plots.
-- `output/revision_numbers/` contains the numerical summaries and table rows. The sensitivity row for known sex follows the ten baseline rows. See also `output/revision/S13_quintiles.csv`.
-- `output/Amiodaron_T_Ranking_R_AIPW/10_Seeds/` contains the binary validation and refutation summaries. `output/Amiodaron_Survival_Hauptkohorte/ten_seed_mean/` contains the survival summaries. Consult `survival_report.json` in the parent directory for support exceptions.
-- `tmp/` contains private caches created during fitting. Keep them available for the numbers and figures steps.
+## Runtime and storage
 
-## Optional study illustrations
+- **Installation check.** The reference check ran on 64-bit Windows 11 with an Intel Core Ultra 5 225U (12 cores, 14 logical processors) and 32 GB of RAM. The other operating systems have example commands only.
+- **Data preparation.** The 14 uncompressed CSVs occupied about 151 GB and the 16 reduced Parquet tables about 2.6 GB. Allow additional space for downloads, environments, temporary files, model caches and results. The reducer reads large files in chunks of one million rows but combines retained rows in memory.
+- **Model fitting.** The survival stage launches five workers, each handling two seeds. See `tmp/main_cohort_survival/fit_*.log` for progress. Earlier runs took roughly 15–21 minutes for a batch of five binary reference fits and about seven minutes per outcome for ten T-learner fits with feature contributions. Those runs used parallel jobs. The full workflow also includes preprocessing, cross-validation, refutation analyses and rendering. End-to-end runtime and peak memory have not been measured.
 
-The two Figure 2 illustrations were drawn separately. If you have the PDFs, place `Figure_02a_study_timeline.pdf` and `Figure_02b_causal_ml_workflow.pdf` together in a local directory and run the following command after the binary analysis.
+## Find the outputs
+
+| Result | Location |
+| --- | --- |
+| Table 1, cohort counts, effect estimates and comparisons | `output/revision_numbers/` |
+| Flowchart and 25 analytical PDFs | `output/revision/Figures/` or `output/revision/Figures_1-5_S1-S13.zip` |
+| S13 calibration summaries | `output/revision/S13_quintiles.csv` |
+| Binary validation and refutation summaries | `output/Amiodaron_T_Ranking_R_AIPW/10_Seeds/` |
+| Survival summaries and propensity checks | `output/Amiodaron_Survival_Hauptkohorte/ten_seed_mean/` and `survival_report.json` in its parent directory |
+
+The [results map](docs/RESULTS_MAP.md) lists the output filenames, units and source functions for each analysis.
+
+### Optional study illustrations
+
+The authors drew Figure 2 separately. To include it, put `Figure_02a_study_timeline.pdf` and `Figure_02b_causal_ml_workflow.pdf` in one directory. After the binary stage, replace `path/to/illustrations` with that directory and run the command below.
 
 ```sh
 python Code/run_revision.py figures --artwork path/to/illustrations
 ```
 
-This creates a 28-file bundle in `output/revision_with_artwork/`. The default 26-file export requires no illustrations.
+This creates a separate 28-file bundle in `output/revision_with_artwork/`.
 
-## Source and verification
+## Random seeds and verification
 
-The [analysis notebook](analysis/AF_analysis.ipynb) contains the six setup cells used by the fitting scripts. [The input loader](analysis/study_inputs.py) runs them in order and validates each cohort. Use `Code/run_revision.py` for the complete analysis. The [data guide](docs/DATA_PREPARATION.md) describes the historical cohort definition and the separate survival inputs.
+[The fitting code](analysis/paper_seed_fits.py) defines ten base seeds (1–10). Models use fixed offsets for different outcomes. The [aggregation code](analysis/paper_seed_plots.py) aligns predictions by stay and averages all ten runs. Seed 1 determines the propensity range used for binary validation and some shared plot scales. The [overall hemodynamic effect](analysis/revision_numbers.py) uses a separate model fit per fold. Its [cross-validation](analysis/AF_analysis.ipynb) selects model hyperparameters. No step ranks seeds by performance.
 
-The panels were regenerated from the processed study tables and stored ten-seed fits. All 26 generated files matched the reference panels in text and at 144 dpi. The overall AIPW estimates were refitted separately. Reconstruction from reduced tables was tested on samples from both databases. A full retraining from the licensed raw CSVs was not performed.
+The 26 data-derived PDFs were regenerated from the processed study tables and saved fits. Their text and rendered images at 144 dpi matched the reference panels. The overall effects were refitted separately. [Reconstruction from reduced tables](docs/DATA_PREPARATION.md#reconstruction-checks) was tested on samples from both databases. A complete run from raw CSVs through retraining and final export has not been verified.
